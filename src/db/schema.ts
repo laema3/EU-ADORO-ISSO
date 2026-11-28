@@ -271,6 +271,8 @@ export const customers = pgTable('customers', {
   defaultAddressId: text('default_address_id'),
   status: text('status').default('approved'),
   minOrderValue: doublePrecision('min_order_value').default(0),
+  loyaltyPoints: integer('loyalty_points').default(0),
+  loyaltyLifetimePoints: integer('loyalty_lifetime_points').default(0),
 });
 
 // Customer Addresses table
@@ -356,4 +358,70 @@ export const freshBatchPresets = pgTable('fresh_batch_presets', {
   sortOrder: integer('sort_order').default(0),
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
 });
+
+// Programa de Fidelidade para Delivery (Configuração por Loja / Tenant)
+export const loyaltyConfigs = pgTable('loyalty_configs', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().default('default'),
+  enabled: boolean('enabled').default(true),
+  programName: text('program_name').default('Clube Fidelidade'),
+  mode: text('mode').default('points'), // 'points' | 'stamps'
+  pointsPerReal: doublePrecision('points_per_real').default(1),
+  minOrderValue: doublePrecision('min_order_value').default(15),
+  rewardThreshold: integer('reward_threshold').default(100),
+  rewardType: text('reward_type').default('fixed'), // 'fixed' | 'percent'
+  rewardValue: doublePrecision('reward_value').default(15),
+  rewardDescription: text('reward_description').default('R$ 15,00 de desconto no próximo pedido'),
+  welcomeBonus: integer('welcome_bonus').default(10),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+});
+
+// Extrato de Pontos / Selos de Fidelidade por Cliente
+export const loyaltyTransactions = pgTable('loyalty_transactions', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().default('default'),
+  customerId: text('customer_id').notNull(),
+  customerPhone: text('customer_phone').default(''),
+  customerName: text('customer_name').default(''),
+  orderId: text('order_id').default(''),
+  type: text('type').notNull(), // 'earn' | 'redeem' | 'bonus' | 'adjust'
+  points: integer('points').notNull(),
+  description: text('description').default(''),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+});
+
+// Campanhas de Remarketing do CRM para Delivery
+export const crmCampaigns = pgTable('crm_campaigns', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().default('default'),
+  name: text('name').notNull(),
+  segment: text('segment').notNull().default('all'),
+  messageTemplate: text('message_template').notNull(),
+  couponCode: text('coupon_code').default(''),
+  targetCount: integer('target_count').default(0),
+  sentCount: integer('sent_count').default(0),
+  status: text('status').default('active'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+});
+
+// Chatbot WhatsApp Automatizado por Loja / Tenant
+export const whatsappBotConfigs = pgTable('whatsapp_bot_configs', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().default('default'),
+  enabled: boolean('enabled').default(true),
+  botName: text('bot_name').default('Atendente WhatsApp'),
+  whatsappNumber: text('whatsapp_number').default(''),
+  welcomeMessage: text('welcome_message').default('Olá! Bem-vindo à {loja}! Como posso ajudar você hoje?'),
+  offlineMessage: text('offline_message').default('No momento estamos fechados. Confira nossos horários e cardápio em: {link}'),
+  useAiFallback: boolean('use_ai_fallback').default(true),
+  autoSendMenuLink: boolean('auto_send_menu_link').default(true),
+  quickReplies: jsonb('quick_replies').default([]),
+  webhookToken: text('webhook_token').default(''),
+  apiProvider: text('api_provider').default('evolution'), // 'evolution' | 'zapi' | 'meta_cloud'
+  apiEndpoint: text('api_endpoint').default(''),
+  apiKey: text('api_key').default(''),
+  messagesHandled: integer('messages_handled').default(0),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+});
+
 

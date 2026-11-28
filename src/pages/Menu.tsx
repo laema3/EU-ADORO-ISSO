@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useStore, OrderItem, Order, CustomerAddress } from '../store/useStore';
 import { formatCurrency, formatCapitalized, expandAbbreviations } from '../lib/utils';
-import { ShoppingCart, Plus, Minus, Trash2, ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Settings, Droplets, Search, X, Printer, User as UserIcon, RefreshCw, Store, Tv, BellRing, Clock, MapPin, KeyRound, ShieldAlert, ShieldCheck, LocateFixed, AlertTriangle, Navigation, UtensilsCrossed, QrCode, Scissors, UserCheck, CreditCard, Copy, Lock, UserPlus, LogIn, TicketPercent, Sparkles, Camera } from 'lucide-react';
+import { ShoppingCart, Plus, Minus, Trash2, ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Settings, Droplets, Search, X, Printer, User as UserIcon, RefreshCw, Store, Tv, BellRing, Clock, MapPin, KeyRound, ShieldAlert, ShieldCheck, LocateFixed, AlertTriangle, Navigation, UtensilsCrossed, QrCode, Scissors, UserCheck, CreditCard, Copy, Lock, UserPlus, LogIn, TicketPercent, Sparkles, Camera, Gift } from 'lucide-react';
+import { apiFetch } from '../lib/tenantFetch';
 import { MotorcycleIcon } from '../components/MotorcycleIcon';
 import { getCurrentPosition, calculateDistanceMeters, formatDistance } from '../utils/geolocation';
 import { ProductImage } from '../components/ProductImage';
@@ -1718,6 +1719,41 @@ export default function Menu() {
 
   const currentDeliveryFee = isDeliveryOrder ? deliveryFee : 0;
 
+  // Programa de Fidelidade do Cliente (consulta saldo e recompensa no PostgreSQL)
+  const [loyaltyInfo, setLoyaltyInfo] = useState<{
+    enabled: boolean;
+    config: any;
+    points: number;
+    lifetimePoints: number;
+    progressPercent: number;
+    pointsRemaining: number;
+    canRedeem: boolean;
+    rewardDiscountPreview: number;
+    pointsToEarnOnSubtotal: number;
+  } | null>(null);
+  const [redeemLoyalty, setRedeemLoyalty] = useState(false);
+
+  useEffect(() => {
+    if (isKioskMode) return;
+    const phoneQuery = (activeCustomer?.phone || customerPhone || '').replace(/\D/g, '');
+    const customerIdQuery = activeCustomer?.id || '';
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams();
+        if (phoneQuery) params.set('phone', phoneQuery);
+        if (customerIdQuery) params.set('customerId', customerIdQuery);
+        params.set('subtotal', String(subtotal || 0));
+        const res = await apiFetch(`/api/growth/loyalty/balance?${params.toString()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          setLoyaltyInfo(data);
+          if (!data?.canRedeem) setRedeemLoyalty(false);
+        }
+      } catch {}
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [activeCustomer?.id, activeCustomer?.phone, customerPhone, subtotal, isKioskMode, isCheckout, isCartOpen]);
+
   const discountAmount = useMemo(() => {
     if (!appliedCoupon) return 0;
     if ((appliedCoupon.minOrderValue || 0) > subtotal) return 0;
@@ -1727,7 +1763,13 @@ export default function Menu() {
     return Math.min(subtotal, Math.round(raw * 100) / 100);
   }, [appliedCoupon, subtotal]);
 
-  const total = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100) + currentDeliveryFee;
+  const loyaltyDiscount = useMemo(() => {
+    if (!redeemLoyalty || !loyaltyInfo?.enabled || !loyaltyInfo?.canRedeem) return 0;
+    const afterCoupon = Math.max(0, subtotal - discountAmount);
+    return Math.min(afterCoupon, Math.round(Number(loyaltyInfo.rewardDiscountPreview || 0) * 100) / 100);
+  }, [redeemLoyalty, loyaltyInfo, subtotal, discountAmount]);
+
+  const total = Math.max(0, Math.round((subtotal - discountAmount - loyaltyDiscount) * 100) / 100) + currentDeliveryFee;
 
   const handleApplyCoupon = async () => {
     const clean = couponInput.trim().toUpperCase();
@@ -2003,14 +2045,46 @@ export default function Menu() {
         tableNumber: isTableOrder ? String(selectedTableNumber) : undefined,
         tableId: isTableOrder ? `table-${selectedTableNumber}` : undefined,
         scheduledTime: selectedScheduleTime || undefined,
-        couponCode: appliedCoupon?.code || undefined,
-        discountAmount: discountAmount > 0 ? discountAmount : undefined,
+        couponCode: appliedCoupon?.code || (loyaltyDiscount > 0 ? 'FIDELIDADE' : undefined),
+        discountAmount: (discountAmount + loyaltyDiscount) > 0 ? Math.round((discountAmount + loyaltyDiscount) * 100) / 100 : undefined,
       });
 
       if (createdOrder) {
+        // Programa de Fidelidade: processa resgate (se ativado) e credita pontos/selos deste pedido
+        if (!isKioskMode && loyaltyInfo?.enabled) {
+          const loyaltyPayloadPhone = finalCustomerPhone || activeCustomer?.phone || '';
+          const loyaltyPayloadId = activeCustomer?.id || undefined;
+          if (redeemLoyalty && loyaltyDiscount > 0) {
+            apiFetch('/api/growth/loyalty/redeem', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                customerId: loyaltyPayloadId,
+                customerPhone: loyaltyPayloadPhone,
+                orderId: createdOrder.id,
+                subtotal,
+              }),
+            }).catch(() => {});
+          }
+          if (loyaltyPayloadId || loyaltyPayloadPhone.replace(/\D/g, '').length >= 8) {
+            apiFetch('/api/growth/loyalty/earn', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                customerId: loyaltyPayloadId,
+                customerPhone: loyaltyPayloadPhone,
+                customerName: finalCustomerName,
+                orderId: createdOrder.id,
+                orderTotal: createdOrder.total,
+              }),
+            }).catch(() => {});
+          }
+        }
+
         setLastPlacedOrder(createdOrder);
         setCart([]);
         setAppliedCoupon(null);
+        setRedeemLoyalty(false);
         setCouponInput('');
         setCouponFeedback(null);
         safeStorage.removeItem('euadoroisso_active_cart');
@@ -2717,7 +2791,7 @@ export default function Menu() {
                   </div>
                 </div>
               ))}
-              {(isDeliveryOrder || discountAmount > 0) && (
+              {(isDeliveryOrder || discountAmount > 0 || loyaltyDiscount > 0) && (
                 <div className="border-t pt-3 space-y-2 text-sm">
                   <div className="flex justify-between items-center text-stone-600 font-medium">
                     <span>Subtotal dos Itens:</span>
@@ -2730,6 +2804,15 @@ export default function Menu() {
                         <span>Cupom {appliedCoupon.code}:</span>
                       </span>
                       <span>-{formatCurrency(discountAmount)}</span>
+                    </div>
+                  )}
+                  {loyaltyDiscount > 0 && (
+                    <div className="flex justify-between items-center font-bold bg-amber-50 text-amber-900 p-2.5 rounded-xl border border-amber-200">
+                      <span className="flex items-center gap-1.5">
+                        <Gift className="w-4 h-4 text-amber-600" />
+                        <span>{loyaltyInfo?.config?.programName || 'Clube Fidelidade'}:</span>
+                      </span>
+                      <span>-{formatCurrency(loyaltyDiscount)}</span>
                     </div>
                   )}
                   {isDeliveryOrder && (
@@ -2789,6 +2872,54 @@ export default function Menu() {
                   </p>
                 )}
               </div>
+
+              {/* Programa de Fidelidade no Checkout */}
+              {!isKioskMode && loyaltyInfo?.enabled && (
+                <div className="border-t pt-3">
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-amber-950 flex items-center gap-1.5">
+                        <Gift className="w-4 h-4 text-amber-600" />
+                        {loyaltyInfo.config?.programName || 'Clube Fidelidade'}
+                      </span>
+                      <span className="text-[11px] font-black text-amber-800">
+                        {loyaltyInfo.points} / {loyaltyInfo.config?.rewardThreshold || 100}{' '}
+                        {loyaltyInfo.config?.mode === 'stamps' ? 'selos' : 'pts'}
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-amber-200/70 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-amber-500 rounded-full transition-all"
+                        style={{ width: `${loyaltyInfo.progressPercent || 0}%` }}
+                      />
+                    </div>
+                    {loyaltyInfo.canRedeem ? (
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="text-[11px] font-bold text-emerald-800">
+                          Recompensa liberada: {loyaltyInfo.config?.rewardDescription}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setRedeemLoyalty(!redeemLoyalty)}
+                          className={`px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer shrink-0 transition-colors ${
+                            redeemLoyalty
+                              ? 'bg-stone-800 text-white'
+                              : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                          }`}
+                        >
+                          {redeemLoyalty ? 'Remover Resgate' : `Resgatar (-${formatCurrency(loyaltyInfo.rewardDiscountPreview)})`}
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-amber-900/80 font-medium">
+                        {loyaltyInfo.pointsToEarnOnSubtotal > 0
+                          ? `Você ganha +${loyaltyInfo.pointsToEarnOnSubtotal} ${loyaltyInfo.config?.mode === 'stamps' ? 'selo' : 'ponto(s)'} neste pedido!`
+                          : `Acumule ${loyaltyInfo.config?.rewardThreshold} ${loyaltyInfo.config?.mode === 'stamps' ? 'selos' : 'pontos'} e ganhe: ${loyaltyInfo.config?.rewardDescription}.`}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="border-t pt-4 flex justify-between items-center text-xl font-black text-stone-900">
                 <span>Total do Pedido</span>
@@ -6413,7 +6544,7 @@ export default function Menu() {
 
         {cart.length > 0 && (
           <div className="p-5 border-t border-stone-200 bg-stone-50 space-y-3 shrink-0">
-            {(isDeliveryOrder || discountAmount > 0) && (
+            {(isDeliveryOrder || discountAmount > 0 || loyaltyDiscount > 0) && (
               <div className="space-y-1.5 text-xs pb-1 border-b border-stone-200">
                 <div className="flex justify-between items-center text-stone-600 font-medium">
                   <span>Subtotal itens:</span>
@@ -6423,6 +6554,12 @@ export default function Menu() {
                   <div className="flex justify-between items-center font-bold bg-emerald-50 text-emerald-800 px-2.5 py-1.5 rounded-lg border border-emerald-200">
                     <span className="flex items-center gap-1"><TicketPercent className="w-3.5 h-3.5" /> Cupom {appliedCoupon.code}:</span>
                     <span>-{formatCurrency(discountAmount)}</span>
+                  </div>
+                )}
+                {loyaltyDiscount > 0 && (
+                  <div className="flex justify-between items-center font-bold bg-amber-50 text-amber-900 px-2.5 py-1.5 rounded-lg border border-amber-200">
+                    <span className="flex items-center gap-1"><Gift className="w-3.5 h-3.5 text-amber-600" /> Fidelidade:</span>
+                    <span>-{formatCurrency(loyaltyDiscount)}</span>
                   </div>
                 )}
                 {isDeliveryOrder && (
@@ -6470,6 +6607,30 @@ export default function Menu() {
               <p className={`text-[11px] font-bold ${couponFeedback.type === 'success' ? 'text-emerald-700' : 'text-red-600'}`}>
                 {couponFeedback.text}
               </p>
+            )}
+
+            {!isKioskMode && loyaltyInfo?.enabled && (
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px]">
+                <span className="font-bold text-amber-950 flex items-center gap-1.5 truncate">
+                  <Gift className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  {loyaltyInfo.canRedeem
+                    ? 'Recompensa Fidelidade disponível!'
+                    : loyaltyInfo.pointsToEarnOnSubtotal > 0
+                    ? `Ganhe +${loyaltyInfo.pointsToEarnOnSubtotal} ${loyaltyInfo.config?.mode === 'stamps' ? 'selo' : 'pts'} neste pedido`
+                    : `${loyaltyInfo.points}/${loyaltyInfo.config?.rewardThreshold} ${loyaltyInfo.config?.mode === 'stamps' ? 'selos' : 'pts'}`}
+                </span>
+                {loyaltyInfo.canRedeem && (
+                  <button
+                    type="button"
+                    onClick={() => setRedeemLoyalty(!redeemLoyalty)}
+                    className={`px-2.5 py-1 rounded-lg font-black shrink-0 cursor-pointer ${
+                      redeemLoyalty ? 'bg-stone-800 text-white' : 'bg-emerald-600 text-white'
+                    }`}
+                  >
+                    {redeemLoyalty ? 'Remover' : 'Resgatar'}
+                  </button>
+                )}
+              </div>
             )}
 
             <div className="flex justify-between items-center">

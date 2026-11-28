@@ -20,6 +20,10 @@ import {
   freshBatchPresets,
   appInstalls,
   totemBackups,
+  loyaltyConfigs,
+  loyaltyTransactions,
+  crmCampaigns,
+  whatsappBotConfigs,
 } from '../db/schema.ts';
 import { eq, and, desc, asc } from 'drizzle-orm';
 import { adminAuth } from '../lib/firebase-admin.ts';
@@ -1093,6 +1097,10 @@ export function setupSaasRoutes(app: express.Express, broadcastSync: (target?: s
       await withDbRetry(() => db.delete(freshBatchSchedules).where(eq(freshBatchSchedules.tenantId, id)));
       await withDbRetry(() => db.delete(freshBatchPresets).where(eq(freshBatchPresets.tenantId, id)));
       await withDbRetry(() => db.delete(appInstalls).where(eq(appInstalls.tenantId, id)));
+      await withDbRetry(() => db.delete(loyaltyTransactions).where(eq(loyaltyTransactions.tenantId, id)));
+      await withDbRetry(() => db.delete(loyaltyConfigs).where(eq(loyaltyConfigs.tenantId, id)));
+      await withDbRetry(() => db.delete(crmCampaigns).where(eq(crmCampaigns.tenantId, id)));
+      await withDbRetry(() => db.delete(whatsappBotConfigs).where(eq(whatsappBotConfigs.tenantId, id)));
       await withDbRetry(() => db.delete(totemBackups).where(eq(totemBackups.tenantId, id)));
       await withDbRetry(() => db.delete(storeInfo).where(eq(storeInfo.tenantId, id)));
       await withDbRetry(() => db.delete(users).where(eq(users.tenantId, id)));

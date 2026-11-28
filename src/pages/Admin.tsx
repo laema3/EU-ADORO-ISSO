@@ -21,6 +21,9 @@ import { TotemBackupModal } from '../components/TotemBackupModal';
 import { TableCallsAlertBar } from '../components/TableCallsAlertBar';
 import { FreshBatchControlCard } from '../components/FreshBatchBar';
 import { CouponsManagerCard } from '../components/CouponsManagerCard';
+import { CrmDeliveryTab } from '../components/CrmDeliveryTab';
+import { LoyaltyProgramTab } from '../components/LoyaltyProgramTab';
+import { WhatsAppChatbotTab } from '../components/WhatsAppChatbotTab';
 import { safeStorage } from '../utils/storage';
 import { isValidBackupObject, restoreBackupInSafeChunks } from '../utils/backupRestore';
 import { Link } from 'react-router-dom';
@@ -92,7 +95,9 @@ import {
   KeyRound,
   ShieldCheck,
   LocateFixed,
-  Navigation
+  Navigation,
+  Gift,
+  Award
 } from 'lucide-react';
 import { getCurrentPosition } from '../utils/geolocation';
 import { sendNtfyNotification } from '../utils/ntfy';
@@ -8215,6 +8220,9 @@ export default function Admin() {
               {activeTab === 'dashboard' ? 'Visão Geral' :
                activeTab === 'orders' ? 'Pedidos' :
                activeTab === 'customers' ? 'Clientes & Leads' :
+               activeTab === 'crm' ? 'CRM & Remarketing' :
+               activeTab === 'loyalty' ? 'Programa Fidelidade' :
+               activeTab === 'whatsapp_bot' ? 'Chatbot WhatsApp' :
                activeTab === 'tables' ? 'Mesas & QR Codes' :
                activeTab === 'coupons' ? 'Cupons & Promoções' :
                activeTab === 'categories' ? 'Categorias' :
@@ -8375,6 +8383,39 @@ export default function Admin() {
                   {customers.length}
                 </span>
               )}
+            </button>
+          )}
+          {(isAdminOrMaster || isCaixaUser) && (
+            <button type="button"
+              onClick={() => {
+                setActiveTab('crm');
+                setIsMobileNavOpen(false);
+              }}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors cursor-pointer font-medium text-sm ${activeTab === 'crm' ? 'bg-orange-600 text-white' : 'hover:bg-stone-800'}`}
+            >
+              <Sparkles className="w-5 h-5" /> CRM & Remarketing
+            </button>
+          )}
+          {(isAdminOrMaster || isCaixaUser) && (
+            <button type="button"
+              onClick={() => {
+                setActiveTab('loyalty');
+                setIsMobileNavOpen(false);
+              }}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors cursor-pointer font-medium text-sm ${activeTab === 'loyalty' ? 'bg-orange-600 text-white' : 'hover:bg-stone-800'}`}
+            >
+              <Gift className="w-5 h-5" /> Programa Fidelidade
+            </button>
+          )}
+          {(isAdminOrMaster || isCaixaUser) && (
+            <button type="button"
+              onClick={() => {
+                setActiveTab('whatsapp_bot');
+                setIsMobileNavOpen(false);
+              }}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors cursor-pointer font-medium text-sm ${activeTab === 'whatsapp_bot' ? 'bg-orange-600 text-white' : 'hover:bg-stone-800'}`}
+            >
+              <MessageCircle className="w-5 h-5" /> Chatbot WhatsApp
             </button>
           )}
           {canAccessTables && (
@@ -8700,6 +8741,9 @@ export default function Admin() {
         {activeTab === 'dashboard' && !isCaixaUser && renderDashboard()}
         {activeTab === 'orders' && !isPadrao && renderOrders()}
         {activeTab === 'customers' && (isAdminOrMaster || isCaixaUser) && <CustomersTab />}
+        {activeTab === 'crm' && (isAdminOrMaster || isCaixaUser) && <CrmDeliveryTab />}
+        {activeTab === 'loyalty' && (isAdminOrMaster || isCaixaUser) && <LoyaltyProgramTab />}
+        {activeTab === 'whatsapp_bot' && (isAdminOrMaster || isCaixaUser) && <WhatsAppChatbotTab />}
         {activeTab === 'tables' && canAccessTables && (
           <div className="space-y-6">
             {isMaster && (

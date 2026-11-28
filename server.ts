@@ -10,6 +10,7 @@ import { setupDatabaseRoutes, hydrateFromPostgres, getMemStoreInfo, broadcastSSE
 import { setupSaasRoutes, ensureDefaultTenantsSeeded } from "./src/server/saasRoutes.ts";
 import { setupPrinterRoutes } from "./src/server/printerRoutes.ts";
 import { setupPrinterAgentRoutes } from "./src/server/printerAgentRoutes.ts";
+import { setupGrowthRoutes } from "./src/server/growthRoutes.ts";
 import { requireAuth, AuthRequest } from "./src/middleware/auth.ts";
 import { cleanProductDescription, applySpecialProductPriceRule, isDivideBy10Product } from "./src/constants.ts";
 
@@ -166,6 +167,7 @@ app.get("/api/auth/me", requireAuth, (req: AuthRequest, res) => {
 try {
   setupSaasRoutes(app, broadcastSync);
   setupDatabaseRoutes(app, broadcastSync);
+  setupGrowthRoutes(app);
   setupPrinterRoutes(app);
   setupPrinterAgentRoutes(app, getMemStoreInfo);
 } catch (err) {

@@ -178,17 +178,28 @@ export async function testDatabaseConnection(): Promise<{ ok: boolean; host?: st
 export async function ensureTablesExist(): Promise<void> {
   if (!isDatabaseConfigured()) return;
 
-  // Quick check: if tenants and fresh_batch_presets already exist, skip DDL completely
+  // Quick check: if core and growth tables already exist, skip DDL completely
   try {
     const check = await pool.query(`
       SELECT
         to_regclass('public.tenants') AS tenants_tbl,
         to_regclass('public.users') AS users_tbl,
         to_regclass('public.products') AS products_tbl,
-        to_regclass('public.fresh_batch_presets') AS presets_tbl
+        to_regclass('public.fresh_batch_presets') AS presets_tbl,
+        to_regclass('public.loyalty_configs') AS loyalty_tbl,
+        to_regclass('public.crm_campaigns') AS crm_tbl,
+        to_regclass('public.whatsapp_bot_configs') AS wa_tbl
     `);
     const row = check.rows?.[0];
-    if (row?.tenants_tbl && row?.users_tbl && row?.products_tbl && row?.presets_tbl) {
+    if (
+      row?.tenants_tbl &&
+      row?.users_tbl &&
+      row?.products_tbl &&
+      row?.presets_tbl &&
+      row?.loyalty_tbl &&
+      row?.crm_tbl &&
+      row?.wa_tbl
+    ) {
       return;
     }
   } catch {
@@ -444,7 +455,9 @@ export async function ensureTablesExist(): Promise<void> {
       notes text DEFAULT '',
       default_address_id text,
       status text DEFAULT 'approved',
-      min_order_value double precision DEFAULT 0
+      min_order_value double precision DEFAULT 0,
+      loyalty_points integer DEFAULT 0,
+      loyalty_lifetime_points integer DEFAULT 0
     )`,
     `CREATE TABLE IF NOT EXISTS customer_addresses (
       id text PRIMARY KEY,
@@ -517,6 +530,65 @@ export async function ensureTablesExist(): Promise<void> {
       icon text DEFAULT '🥖',
       sort_order integer DEFAULT 0,
       created_at bigint NOT NULL
+    )`,
+    `ALTER TABLE customers ADD COLUMN IF NOT EXISTS loyalty_points integer DEFAULT 0`,
+    `ALTER TABLE customers ADD COLUMN IF NOT EXISTS loyalty_lifetime_points integer DEFAULT 0`,
+    `CREATE TABLE IF NOT EXISTS loyalty_configs (
+      id text PRIMARY KEY,
+      tenant_id text NOT NULL DEFAULT 'default',
+      enabled boolean DEFAULT true,
+      program_name text DEFAULT 'Clube Fidelidade',
+      mode text DEFAULT 'points',
+      points_per_real double precision DEFAULT 1,
+      min_order_value double precision DEFAULT 15,
+      reward_threshold integer DEFAULT 100,
+      reward_type text DEFAULT 'fixed',
+      reward_value double precision DEFAULT 15,
+      reward_description text DEFAULT 'R$ 15,00 de desconto no próximo pedido',
+      welcome_bonus integer DEFAULT 10,
+      updated_at bigint NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS loyalty_transactions (
+      id text PRIMARY KEY,
+      tenant_id text NOT NULL DEFAULT 'default',
+      customer_id text NOT NULL,
+      customer_phone text DEFAULT '',
+      customer_name text DEFAULT '',
+      order_id text DEFAULT '',
+      type text NOT NULL,
+      points integer NOT NULL,
+      description text DEFAULT '',
+      created_at bigint NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS crm_campaigns (
+      id text PRIMARY KEY,
+      tenant_id text NOT NULL DEFAULT 'default',
+      name text NOT NULL,
+      segment text NOT NULL DEFAULT 'all',
+      message_template text NOT NULL,
+      coupon_code text DEFAULT '',
+      target_count integer DEFAULT 0,
+      sent_count integer DEFAULT 0,
+      status text DEFAULT 'active',
+      created_at bigint NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS whatsapp_bot_configs (
+      id text PRIMARY KEY,
+      tenant_id text NOT NULL DEFAULT 'default',
+      enabled boolean DEFAULT true,
+      bot_name text DEFAULT 'Atendente WhatsApp',
+      whatsapp_number text DEFAULT '',
+      welcome_message text DEFAULT 'Olá! Bem-vindo à {loja}! Como posso ajudar você hoje?',
+      offline_message text DEFAULT 'No momento estamos fechados. Confira nossos horários e cardápio em: {link}',
+      use_ai_fallback boolean DEFAULT true,
+      auto_send_menu_link boolean DEFAULT true,
+      quick_replies jsonb DEFAULT '[]'::jsonb,
+      webhook_token text DEFAULT '',
+      api_provider text DEFAULT 'evolution',
+      api_endpoint text DEFAULT '',
+      api_key text DEFAULT '',
+      messages_handled integer DEFAULT 0,
+      updated_at bigint NOT NULL
     )`,
   ];
 

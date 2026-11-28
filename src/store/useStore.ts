@@ -339,6 +339,8 @@ export interface Customer {
   defaultAddressId?: string;
   status?: 'pending' | 'approved' | 'rejected';
   minOrderValue?: number;
+  loyaltyPoints?: number;
+  loyaltyLifetimePoints?: number;
 }
 
 export interface CustomerAddress {
