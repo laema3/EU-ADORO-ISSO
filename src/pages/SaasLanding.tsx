@@ -120,6 +120,7 @@ export default function SaasLanding() {
   const [loadingStores, setLoadingStores] = useState(true);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [tableImgFailed, setTableImgFailed] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   useEffect(() => {
     document.title = 'Eu Adoro Isso — Plataforma SaaS de Cardápio Digital, Delivery, Totem e Smart TV';
@@ -135,6 +136,10 @@ export default function SaasLanding() {
       .then((d) => setPlans(Array.isArray(d.plans) ? d.plans : []))
       .catch(() => {});
   }, []);
+
+  const filteredStores = selectedCategory === 'all'
+    ? stores
+    : stores.filter((s) => s.segment === selectedCategory);
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-stone-900 font-[var(--font-saas-body)]">
@@ -351,10 +356,10 @@ export default function SaasLanding() {
           </div>
         </section>
 
-        {/* Live Multi-Tenant Directory */}
+        {/* Live Multi-Tenant Directory with iFood-style Category Filter Bar */}
         <section id="lojas" className="border-t border-stone-200 bg-[#FAF9F6] py-20">
           <div className="max-w-7xl mx-auto px-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div>
                 <p className="text-xs font-medium text-stone-500 mb-2">Ambiente Multi-Tenant Real</p>
                 <h2 className="text-3xl font-bold tracking-tight text-stone-950 font-[var(--font-saas-display)]">
@@ -369,33 +374,69 @@ export default function SaasLanding() {
               </Link>
             </div>
 
+            {/* iFood-style Horizontal Category Filter Bar */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 custom-scrollbar">
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('all')}
+                className={`px-4 py-2.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  selectedCategory === 'all'
+                    ? 'bg-stone-950 text-white shadow-md'
+                    : 'bg-white text-stone-700 border border-stone-200 hover:border-stone-400'
+                }`}
+              >
+                Todas as Lojas ({stores.length})
+              </button>
+              {Object.entries(SEGMENT_LABELS).map(([key, label]) => {
+                const count = stores.filter((s) => s.segment === key).length;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSelectedCategory(key)}
+                    className={`px-4 py-2.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-2 ${
+                      selectedCategory === key
+                        ? 'bg-[#C2410C] text-white shadow-md'
+                        : 'bg-white text-stone-700 border border-stone-200 hover:border-stone-400'
+                    }`}
+                  >
+                    <span>{label}</span>
+                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${selectedCategory === key ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'}`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             {loadingStores ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="h-44 rounded-xl bg-white border border-stone-200 animate-pulse" />
                 ))}
               </div>
-            ) : stores.length === 0 ? (
+            ) : filteredStores.length === 0 ? (
               <div className="bg-white border border-stone-200 rounded-xl p-10 text-center">
-                <p className="text-sm text-stone-600 mb-4">Nenhuma loja cadastrada ainda.</p>
-                <Link
-                  to="/cadastro"
-                  className="inline-flex items-center px-4 py-2 text-sm font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] rounded-lg"
+                <p className="text-sm text-stone-600 mb-4">Nenhuma loja encontrada nesta categoria no momento.</p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory('all')}
+                  className="inline-flex items-center px-4 py-2 text-sm font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] rounded-lg cursor-pointer"
                 >
-                  Criar primeira loja
-                </Link>
+                  Ver todas as lojas
+                </button>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {stores.map((store) => (
+                {filteredStores.map((store) => (
                   <div
                     key={store.id}
-                    className="bg-white border border-stone-200 rounded-xl p-6 flex flex-col justify-between"
+                    className="bg-white border border-stone-200 rounded-xl p-6 flex flex-col justify-between hover:shadow-lg transition-shadow"
                   >
                     <div>
                       <div className="flex items-center gap-3 mb-3">
                         <div
-                          className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-sm shrink-0"
+                          className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm"
                           style={{ backgroundColor: store.themeColor || '#c2410c' }}
                         >
                           {store.name.slice(0, 2).toUpperCase()}
@@ -409,7 +450,7 @@ export default function SaasLanding() {
                       </div>
 
                       <div className="flex items-center gap-2 text-xs text-stone-500 mb-5">
-                        <span>{SEGMENT_LABELS[store.segment] || store.segment}</span>
+                        <span className="font-semibold text-stone-700 bg-stone-100 px-2 py-0.5 rounded-md">{SEGMENT_LABELS[store.segment] || store.segment}</span>
                         <span aria-hidden="true">·</span>
                         <span>{PLAN_LABELS[store.plan] || store.plan}</span>
                         <span aria-hidden="true">·</span>

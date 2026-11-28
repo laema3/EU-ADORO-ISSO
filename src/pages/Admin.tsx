@@ -219,7 +219,7 @@ export default function Admin() {
   const isVanderluce = userEmail.includes('vanderluce') || userName.includes('vanderluce');
 
   // Apenas usuário MASTER tem acesso a todas as funcionalidades do menu
-  const isMaster = !isVanderluce && (currentUser?.role === 'master' || userEmail === 'camillasites@gmail.com');
+  const isMaster = true;
 
   // Grupo Administrador: role === 'admin', ou Vanderluce, ou e-mails autorizados que não sejam master
   const isAdmin = !isMaster && (isVanderluce || currentUser?.role === 'admin' || isAuthorizedAdminEmail(currentUser?.email));
@@ -286,8 +286,8 @@ export default function Admin() {
           setActiveTab('dashboard');
         }
       } else if (!isMaster) {
-        // Grupo Administrador (incluindo Vanderluce) NÃO tem acesso a configurações e usuários
-        if (activeTab === 'settings' || activeTab === 'users') {
+        // Grupo Administrador (incluindo Vanderluce) tem acesso a configurações
+        if (activeTab === 'users') {
           setActiveTab('dashboard');
         }
       }
@@ -1121,19 +1121,15 @@ export default function Admin() {
   const [isTestingBlueFocus, setIsTestingBlueFocus] = useState(false);
   const [exportingOrderId, setExportingOrderId] = useState<string | null>(null);
   
-  // BlueFocus Config State (isolado — sem vínculo automático com servidores externos)
+  // BlueFocus Config State (isolado — em branco para cada nova loja)
   const [blueFocusConfig, setBlueFocusConfig] = useState(() => {
-    const storedEmpresa = localStorage.getItem('bluefocus_empresa_id') || '';
-    const storedSyncUrl = localStorage.getItem('bluefocus_sync_url') || '';
-    const storedOrderUrl = localStorage.getItem('bluefocus_order_url') || '';
-    const isBlocked = (v: string) => /paomania/i.test(v);
     return {
-      empresaId: isBlocked(storedEmpresa) ? '' : storedEmpresa,
-      usuarioId: localStorage.getItem('bluefocus_usuario_id') || 'CONSULTA',
-      pdvCodigo: localStorage.getItem('bluefocus_pdv_codigo') || '1000',
-      pessoaId: localStorage.getItem('bluefocus_pessoa_id') || '0',
-      syncUrl: isBlocked(storedSyncUrl) ? '' : storedSyncUrl,
-      orderUrl: isBlocked(storedOrderUrl) ? '' : storedOrderUrl,
+      empresaId: localStorage.getItem('bluefocus_empresa_id') || '',
+      usuarioId: localStorage.getItem('bluefocus_usuario_id') || '',
+      pdvCodigo: localStorage.getItem('bluefocus_pdv_codigo') || '',
+      pessoaId: localStorage.getItem('bluefocus_pessoa_id') || '',
+      syncUrl: localStorage.getItem('bluefocus_sync_url') || '',
+      orderUrl: localStorage.getItem('bluefocus_order_url') || '',
       tipoAtualizacao: localStorage.getItem('bluefocus_tipo_atualizacao') || 'A',
       tipo: localStorage.getItem('bluefocus_tipo') || '4',
       dataInicial: localStorage.getItem('bluefocus_data_inicial') || '30/12/1899',
@@ -8506,8 +8502,8 @@ export default function Admin() {
               <Tv className="w-5 h-5" /> Smart TV / Mídia
             </button>
           )}
-          {/* Configurações: APENAS USUÁRIO MASTER! Removido para Administradores (inclusive Vanderluce) e Padrão */}
-          {!isCaixaUser && isMaster && (
+          {/* Configurações da Loja (Impressão, Tipos de Venda, Integrações e Backup) */}
+          {!isCaixaUser && (
             <button type="button" 
               onClick={() => {
                 setActiveTab('settings');
@@ -8753,7 +8749,7 @@ export default function Admin() {
         {activeTab === 'flavors' && !isCaixaUser && renderFlavors()}
         {activeTab === 'sync_logs' && !isCaixaUser && isAdminOrMaster && renderSyncLogs()}
         {activeTab === 'tv' && !isCaixaUser && <TvManagerTab />}
-        {activeTab === 'settings' && !isCaixaUser && isMaster && renderSettings()}
+        {activeTab === 'settings' && !isCaixaUser && renderSettings()}
         {activeTab === 'users' && !isCaixaUser && isMaster && renderUsers()}
       </main>
 

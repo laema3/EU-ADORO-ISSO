@@ -537,7 +537,7 @@ export function AdminSettingsCollapsible(props: AdminSettingsCollapsibleProps) {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     general: false,
     notifications: false,
-    printer: true,
+    printer: false,
     visual: false,
     channels: false,
     maintenance: false,
@@ -2935,13 +2935,13 @@ export function AdminSettingsCollapsible(props: AdminSettingsCollapsibleProps) {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-stone-800">Integração BlueFocus (ERP)</h3>
+                    <h3 className="text-base font-bold text-stone-800">Integração com ERP</h3>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isAutoSyncEnabled ? 'bg-green-100 text-green-800' : 'bg-stone-200 text-stone-700'}`}>
-                      {isAutoSyncEnabled ? 'Auto-Sync (08h, 14h, 18h) Ativo' : 'Sincronização Manual'}
+                      {isAutoSyncEnabled ? 'Auto-Sync Ativo' : 'Sincronização Manual'}
                     </span>
                   </div>
                   <p className="text-xs text-stone-500 mt-0.5">
-                    Sincronização de catálogo, preços, estoque e conexão com o servidor local
+                    Sincronização de catálogo, preços, estoque e conexão com o ERP do estabelecimento
                   </p>
                 </div>
               </div>
