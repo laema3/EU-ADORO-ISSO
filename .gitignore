@@ -1,0 +1,16 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Exclude auto-generated data and runtime backups
+.data/
+backups/
+.app_persistent_state.json
+
+# Exclude auto-generated AI Studio assets
+public/assets/aistudio/

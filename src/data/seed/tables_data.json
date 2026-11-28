@@ -1,0 +1,82 @@
+[
+  {
+    "id": "table-1",
+    "number": 1,
+    "name": "Mesa 01",
+    "section": "Salão Principal",
+    "capacity": 4,
+    "status": "available",
+    "isActive": true,
+    "createdAt": 1790897928223
+  },
+  {
+    "id": "table-2",
+    "number": 2,
+    "name": "Mesa 02",
+    "section": "Salão Principal",
+    "capacity": 4,
+    "status": "available",
+    "isActive": true,
+    "createdAt": 1790897928223
+  },
+  {
+    "id": "table-3",
+    "number": 3,
+    "name": "Mesa 03",
+    "section": "Salão Principal",
+    "capacity": 4,
+    "status": "available",
+    "isActive": true,
+    "createdAt": 1790897928223
+  },
+  {
+    "id": "table-4",
+    "number": 4,
+    "name": "Mesa 04",
+    "section": "Salão Principal",
+    "capacity": 2,
+    "status": "available",
+    "isActive": true,
+    "createdAt": 1790897928223
+  },
+  {
+    "id": "table-5",
+    "number": 5,
+    "name": "Mesa 05",
+    "section": "Salão Principal",
+    "capacity": 6,
+    "status": "available",
+    "isActive": true,
+    "createdAt": 1790897928223
+  },
+  {
+    "id": "table-6",
+    "number": 6,
+    "name": "Mesa 06",
+    "section": "Varanda Externa",
+    "capacity": 4,
+    "status": "available",
+    "isActive": true,
+    "createdAt": 1790897928223
+  },
+  {
+    "id": "table-7",
+    "number": 7,
+    "name": "Mesa 07",
+    "section": "Varanda Externa",
+    "capacity": 4,
+    "status": "available",
+    "isActive": true,
+    "createdAt": 1790897928223
+  },
+  {
+    "id": "table-8",
+    "number": 8,
+    "name": "Mesa 08",
+    "section": "Varanda Externa",
+    "capacity": 4,
+    "status": "available",
+    "isActive": true,
+    "createdAt": 1790897928223
+  }
+]

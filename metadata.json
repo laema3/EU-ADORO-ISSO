@@ -1,0 +1,11 @@
+{
+  "name": "Eu Adoro Isso - Cardápio Digital, TV, Totem, QRCODE, Delivery Completo",
+  "description": "Cardápio digital, painel de controle e quiosque de autoatendimento para padaria e lanchonete. Totem, Delivery e muito mais...",
+  "requestFramePermissions": [
+    "geolocation",
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
